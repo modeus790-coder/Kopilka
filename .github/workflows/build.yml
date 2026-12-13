@@ -792,6 +792,16 @@ jobs:
           ZW1lbnQgewogICAgcmVwb3NpdG9yaWVzIHsgZ29vZ2xlKCk7IG1hdmVuQ2VudHJhbCgpIH0KfQpy
           b290UHJvamVjdC5uYW1lID0gIktvcGlsa2EiCmluY2x1ZGUoIjphcHAiKQo=
           EOF
+      - name: Maven mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories { maven { url mirror } }
+              settings.dependencyResolutionManagement.repositories { maven { url mirror } }
+          }
+          EOF
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -801,7 +811,13 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon 
+        run: |
+          for i in 1 2 3 4; do
+            gradle assembleDebug --no-daemon && exit 0
+            echo "Retry $i"
+            sleep 45
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: kopilka-apk
